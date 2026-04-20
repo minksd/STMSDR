@@ -1,0 +1,24 @@
+[package]
+name = "stm-rust"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cortex-m-rt = "0.7.5"
+panic-halt = "1.0.0"
+stm32g4xx-hal = { version = "0.0.1", features = ["defmt", "stm32g431"] }
+
+[profile.dev]
+codegen-units = 1
+incremental = false
+lto = true
+panic = "abort"
+
+[profile.release]
+codegen-units = 1
+incremental = false
+lto = true
+panic = "abort"
+
+[features]
+mock = []
