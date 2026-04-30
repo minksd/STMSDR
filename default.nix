@@ -22,10 +22,11 @@ let
 in
 naersk'.buildPackage {
   src = ./.;
+  release = true;
   nativeBuildInputs = with pkgs; [
     cargo-binutils
     probe-rs-tools
   ];
   CARGO_BUILD_TARGET = "thumbv7em-none-eabihf";
-  CARGO_BUILD_RUSTFLAGS = "-C link-arg=-Tlink.x";
+  CARGO_BUILD_RUSTFLAGS = "-C link-arg=-Tlink.x -C link-arg=-Tdefmt.x";
 }

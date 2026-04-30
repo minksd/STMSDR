@@ -24,45 +24,50 @@
       rust-overlay,
       naersk,
     }@inputs:
-    let
-      overlays = [ rust-overlay.overlays.default ];
-    in
     flake-utils.lib.eachDefaultSystem (
       system:
       let
+        overlays = [ rust-overlay.overlays.default ];
         pkgs = import nixpkgs { inherit system overlays; };
-      in
-      {
-        packages = {
-          default = pkgs.callPackage ./. { inherit inputs system; };
-          runner = pkgs.writeShellApplication {
-            name = "run-stm-rust";
-            text = "probe-rs run --connect-under-reset ${self.packages.${system}.default}/bin/stm-rust --chip STM32G431KB";
-            runtimeInputs = [
-              pkgs.probe-rs-tools
-            ];
-          };
-          mock = pkgs.callPackage ./mock.nix {inherit inputs system;};
-        };
-        apps = {
-          default = {
-            type = "app";
-            program = "${self.packages.${system}.runner}/bin/run-stm-rust";
-          };
-        };
-        devShells = {
 
-          default = pkgs.mkShell {
-            inputsFrom = [ self.packages.${system}.default ];
-            packages = [
-              pkgs.nixfmt-tree
-            ];
-            shellHook = ''
+        examples = [
+          "spi"
+          "blinky_delay"
+        ];
+        buildDefaultPackageAttr = system: name: {
+          ${name} = if (name == "default") then pkgs.callPackage ./. {inherit system inputs;} else pkgs.callPackage ./examples.nix {inherit system name inputs;};
+        };
+        runner = name: example: pkgs.writeShellApplication {
+          name = "run-stm-rust";
+          text = if (!example) then "probe-rs run --connect-under-reset ${self.packages.${system}.${name}}/bin/stm-rust --chip STM32G431KB"
+                 else "probe-rs run --connect-under-reset ${self.packages.${system}.${name}}/bin/${name} --chip STM32G431KB";
+          runtimeInputs = [
+            pkgs.probe-rs-tools
+          ];
+        };
+        buildDefaultAppAttr = system: name: {
+          ${name} = {
+            type = "app";
+            program = "${runner name (if (name == "default") then false else true)}/bin/run-stm-rust";};
+        };
+      in
+        {
+          packages = (buildDefaultPackageAttr system "default") //
+                     (builtins.foldl' (first: second: first // second) {} (map (buildDefaultPackageAttr system) (["default"] ++ examples)));
+          apps = (builtins.foldl' (first: second: first // second) {} (map (buildDefaultAppAttr system) (examples ++ ["default"])));
+          devShells = {
+
+            default = pkgs.mkShell {
+              inputsFrom = [ self.packages.${system}.default ];
+              packages = [
+                pkgs.nixfmt-tree
+              ];
+              shellHook = ''
               alias emacs="emacs -nw"
             '';
+            };
           };
-        };
-        formatter = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
-      }
+          formatter = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
+        }
     );
 }

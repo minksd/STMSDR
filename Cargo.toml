@@ -4,9 +4,14 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+cfg-if = "1.0.4"
+cortex-m = "0.7.7"
 cortex-m-rt = "0.7.5"
+defmt = "1.0.1"
+defmt-rtt = "1.1.0"
+log = "0.4.29"
 panic-halt = "1.0.0"
-stm32g4xx-hal = { version = "0.0.1", features = ["defmt", "stm32g431"] }
+stm32g4xx-hal = { version = "0.1.0", features = ["defmt", "stm32g431"] }
 
 [profile.dev]
 codegen-units = 1
@@ -20,5 +25,3 @@ incremental = false
 lto = true
 panic = "abort"
 
-[features]
-mock = []
