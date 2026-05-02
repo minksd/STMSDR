@@ -24,9 +24,10 @@ naersk'.buildPackage {
   src = ./.;
   release = true;
   nativeBuildInputs = with pkgs; [
-    cargo-binutils
-    probe-rs-tools
+    flip-link
   ];
   CARGO_BUILD_TARGET = "thumbv7em-none-eabihf";
-  CARGO_BUILD_RUSTFLAGS = "-C link-arg=-Tlink.x -C link-arg=-Tdefmt.x";
+  CARGO_BUILD_RUSTFLAGS = "-C linker=flip-link -C link-arg=--nmagic -C link-arg=-Tlink.x -C link-arg=-Tdefmt.x";
+
+  DEFMT_LOG = "info";
 }

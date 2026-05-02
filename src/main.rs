@@ -1,77 +1,55 @@
-// This example is to test the SPI without any external devices.
-// It puts "Hello world!" on the mosi-line and logs whatever is received on the miso-line to the info level.
-// The idea is that you should connect miso and mosi, so you will also receive "Hello world!".
-
-#![no_main]
 #![no_std]
+#![no_main]
 
-use hal::{
-    delay::DelayFromCountDownTimer,
-    gpio::{AF5, PA5, PA6, PA7},
-    prelude::*,
-    pwr::PwrExt,
-    rcc::Config,
-    spi,
-    stm32::Peripherals,
-    time::{ExtU32, RateExtU32},
-    timer::Timer,
+use core::{ str::FromStr};
+
+use defmt::*;
+use embassy_executor::Spawner;
+use embassy_stm32::{
+    bind_interrupts, dma, peripherals, usart
 };
+use embassy_time::Timer;
+use {defmt_rtt as _, panic_probe as _};
 
-use cortex_m_rt::entry;
-use defmt::println;
-use defmt_rtt as _;
-use stm32g4xx_hal as hal;
+mod spi;
+use spi::{SpiPins};
 
-use core::panic::PanicInfo;
+mod display;
+use display::{DisplayPins, setup_display};
 
-#[entry]
-fn main() -> ! {
-    println!("This is a test");
-    let dp = Peripherals::take().unwrap();
-    let rcc = dp.RCC.constrain();
-    let pwr = dp.PWR.constrain().freeze();
-    let mut rcc = rcc.freeze(Config::hsi(), pwr);
-    let timer2 = Timer::new(dp.TIM2, &rcc.clocks);
-    let mut delay_tim2 = DelayFromCountDownTimer::new(timer2.start_count_down(100.millis()));
+mod dsp;
+use dsp::{DspPins, setup_dsp};
 
-    let gpioa = dp.GPIOA.split(&mut rcc);
-    let sclk: PA5<AF5> = gpioa.pa5.into_alternate();
-    let miso: PA6<AF5> = gpioa.pa6.into_alternate();
-    let mosi: PA7<AF5> = gpioa.pa7.into_alternate();
+mod receiver;
+use receiver::setup_receiver;
 
-    let mut spi = dp
-        .SPI1
-        .spi((sclk, miso, mosi), spi::MODE_0, 400.kHz(), &mut rcc);
-    let mut cs = gpioa.pa8.into_push_pull_output();
-    cs.set_high();
+bind_interrupts!(pub struct Irqs {
+    USART1 => usart::InterruptHandler<peripherals::USART1>;
+    DMA1_CHANNEL2 => dma::InterruptHandler<peripherals::DMA1_CH2>;
+    DMA1_CHANNEL3 => dma::InterruptHandler<peripherals::DMA1_CH3>;
+});
 
-    // "Hello world!"
-    let message = b"Hello world!";
-    let mut received_msg = [0u8; 12];
+#[embassy_executor::main]
+async fn main(spawner: Spawner) {
 
+
+    let p = embassy_stm32::init(Default::default());
+    info!("Program Loaded. Preparing Connected Devices.");
+
+    let spi_pins = SpiPins::new(p.PB3.into(), p.PB4.into(), p.PB5.into(), p.PA11.into());
+    let dsp_pins = DspPins::new(p.PA0.into(), p.PA1.into());
+    let display_pins = DisplayPins::new(p.USART2 ,p.PA2, p.PA3);
+    info!("Allocated Pins");
+
+    spawner.spawn(setup_receiver(spi_pins).unwrap());
+    spawner.spawn(setup_dsp(dsp_pins).unwrap());
+    spawner.spawn(setup_display(display_pins).unwrap());
+    info!("Spawned Tasks");
     loop {
-        cs.set_low();
-        // write only, nothing is received
-        spi.write(message).unwrap();
-        cs.set_high();
-
-        cs.set_low();
-        // transmit and receive at the same time
-        spi.transfer(&mut received_msg, message).unwrap();
-        if let Ok(received) = str::from_utf8(&received_msg) {
-            println!("Recevied: {:?}", received);
-        } else {
-            println!("Invalid String returned");
-        }
-        cs.set_high();
-
-        delay_tim2.delay_ms(1000);
+	info!("Now in main loop");
+	Timer::after_secs(10).await;
     }
 }
 
-#[panic_handler]
-fn panic(_info: &PanicInfo) -> ! {
-    loop {
-        println!("Currently in Panic State");
-    }
-}
+
+
