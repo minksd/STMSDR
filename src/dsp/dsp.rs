@@ -1,4 +1,4 @@
-use embassy_stm32::{Peri, Peripherals, gpio::AnyPin};
+use embassy_stm32::{Peri, gpio::AnyPin};
 
 type PeriAny = Peri<'static, AnyPin>;
 pub struct DspPins {

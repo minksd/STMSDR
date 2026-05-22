@@ -3,24 +3,18 @@
   lib,
   inputs,
   system,
+  pname,
+  packageToolchain,
 }:
 let
-  toolchain = pkgs.rust-bin.selectLatestNightlyWith (
-    toolchain:
-    toolchain.default.override {
-      targets = [ "thumbv7em-none-eabihf" ];
-      extensions = [
-        "llvm-tools"
-        "rust-src"
-      ];
-    }
-  );
+  
   naersk' = inputs.naersk.lib.${system}.override {
-    cargo = toolchain;
-    rustc = toolchain;
+    cargo = packageToolchain;
+    rustc = packageToolchain;
   };
 in
 naersk'.buildPackage {
+  inherit pname;
   src = ./.;
   release = true;
   nativeBuildInputs = with pkgs; [

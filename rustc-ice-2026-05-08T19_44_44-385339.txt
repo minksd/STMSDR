@@ -1,0 +1,42 @@
+thread 'rustc' panicked at /rustc-dev/02c7f9bec0fd583160f8bcccb830216023b07bee/compiler/rustc_middle/src/ty/generics.rs:221:29:
+index out of bounds: the len is 0 but the index is 0
+stack backtrace:
+   0:     0x7f57ac6099eb - <std[50fbce470ef5d358]::backtrace::Backtrace>::create
+   1:     0x7f57ac609935 - <std[50fbce470ef5d358]::backtrace::Backtrace>::force_capture
+   2:     0x7f57ab5f94bb - std[50fbce470ef5d358]::panicking::update_hook::<alloc[1590d493b25d2b25]::boxed::Box<rustc_driver_impl[c87445f04720fb1a]::install_ice_hook::{closure#1}>>::{closure#0}
+   3:     0x7f57ac61c4e2 - std[50fbce470ef5d358]::panicking::panic_with_hook
+   4:     0x7f57ac5fef58 - std[50fbce470ef5d358]::panicking::panic_handler::{closure#0}
+   5:     0x7f57ac5f34b9 - std[50fbce470ef5d358]::sys::backtrace::__rust_end_short_backtrace::<std[50fbce470ef5d358]::panicking::panic_handler::{closure#0}, !>
+   6:     0x7f57ac6009bd - __rustc[8a59c066a2ad41a8]::rust_begin_unwind
+   7:     0x7f57a917259c - core[7cdc159bb456f3fb]::panicking::panic_fmt
+   8:     0x7f57a9373b33 - core[7cdc159bb456f3fb]::panicking::panic_bounds_check
+   9:     0x7f57ae5f356c - <rustc_middle[1093ff112c9827e3]::ty::generics::Generics>::param_at.cold
+  10:     0x7f57a9d7762e - <rustc_middle[1093ff112c9827e3]::ty::generics::Generics>::type_param
+  11:     0x7f57ac3ed6cf - <rustc_trait_selection[c416907c2575e7fb]::error_reporting::TypeErrCtxt>::construct_generic_bound_failure
+  12:     0x7f57ab2bc4d0 - <rustc_borrowck[5a430220aac62108]::MirBorrowckCtxt>::report_region_errors
+  13:     0x7f57a93824e8 - rustc_borrowck[5a430220aac62108]::borrowck_check_region_constraints
+  14:     0x7f57ad783cd8 - <rustc_borrowck[5a430220aac62108]::root_cx::BorrowCheckRootCtxt>::do_mir_borrowck
+  15:     0x7f57ad77e5ef - rustc_borrowck[5a430220aac62108]::mir_borrowck
+  16:     0x7f57ad77e425 - rustc_query_impl[6a705ed5d93b7dd7]::query_impl::mir_borrowck::invoke_provider_fn::__rust_begin_short_backtrace
+  17:     0x7f57acd91d29 - rustc_query_impl[6a705ed5d93b7dd7]::execution::try_execute_query::<rustc_data_structures[e0a742d0ca797ece]::vec_cache::VecCache<rustc_span[5bceffe0ead5b6]::def_id::LocalDefId, rustc_middle[1093ff112c9827e3]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[1093ff112c9827e3]::dep_graph::graph::DepNodeIndex>, true>
+  18:     0x7f57acd8e56e - rustc_query_impl[6a705ed5d93b7dd7]::query_impl::mir_borrowck::execute_query_incr::__rust_end_short_backtrace
+  19:     0x7f57adb1b4e8 - <rustc_middle[1093ff112c9827e3]::ty::context::TyCtxt>::par_hir_body_owners::<rustc_interface[53efea71ca652ac]::passes::run_required_analyses::{closure#2}::{closure#0}>::{closure#0}
+  20:     0x7f57adb1a95d - rustc_interface[53efea71ca652ac]::passes::analysis
+  21:     0x7f57ade22807 - rustc_query_impl[6a705ed5d93b7dd7]::execution::try_execute_query::<rustc_middle[1093ff112c9827e3]::query::caches::SingleCache<rustc_middle[1093ff112c9827e3]::query::erase::ErasedData<[u8; 0usize]>>, true>
+  22:     0x7f57ade2216a - rustc_query_impl[6a705ed5d93b7dd7]::query_impl::analysis::execute_query_incr::__rust_end_short_backtrace
+  23:     0x7f57addd2b90 - rustc_interface[53efea71ca652ac]::interface::run_compiler::<(), rustc_driver_impl[c87445f04720fb1a]::run_compiler::{closure#0}>::{closure#1}
+  24:     0x7f57add9a6fe - std[50fbce470ef5d358]::sys::backtrace::__rust_begin_short_backtrace::<rustc_interface[53efea71ca652ac]::util::run_in_thread_with_globals<rustc_interface[53efea71ca652ac]::util::run_in_thread_pool_with_globals<rustc_interface[53efea71ca652ac]::interface::run_compiler<(), rustc_driver_impl[c87445f04720fb1a]::run_compiler::{closure#0}>::{closure#1}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>
+  25:     0x7f57add9afa0 - <std[50fbce470ef5d358]::thread::lifecycle::spawn_unchecked<rustc_interface[53efea71ca652ac]::util::run_in_thread_with_globals<rustc_interface[53efea71ca652ac]::util::run_in_thread_pool_with_globals<rustc_interface[53efea71ca652ac]::interface::run_compiler<(), rustc_driver_impl[c87445f04720fb1a]::run_compiler::{closure#0}>::{closure#1}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>::{closure#1} as core[7cdc159bb456f3fb]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  26:     0x7f57add9be2c - <std[50fbce470ef5d358]::sys::thread::unix::Thread>::new::thread_start
+  27:     0x7f57a769dd53 - start_thread
+  28:     0x7f57a772563c - __clone3
+  29:                0x0 - <unknown>
+
+
+rustc version: 1.96.0-nightly (02c7f9bec 2026-04-10)
+platform: x86_64-unknown-linux-gnu
+
+query stack during panic:
+#0 [mir_borrowck] borrow-checking `extras::extras::<impl at src/extras/extras.rs:18:1: 21:23>::new`
+#1 [analysis] running analysis passes on crate `stm_rust`
+end of query stack

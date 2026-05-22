@@ -975,28 +975,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "stm-rust"
-version = "0.1.0"
-dependencies = [
- "cortex-m",
- "cortex-m-rt",
- "critical-section",
- "defmt 1.0.1",
- "defmt-rtt",
- "embassy-executor",
- "embassy-futures",
- "embassy-stm32",
- "embassy-time",
- "embassy-time-queue-utils",
- "embedded-can",
- "embedded-hal 0.2.7",
- "heapless 0.9.2",
- "panic-probe",
- "static_cell",
- "usbd-hid",
-]
-
-[[package]]
 name = "stm32-fmc"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1014,6 +992,29 @@ dependencies = [
  "cortex-m",
  "cortex-m-rt",
  "defmt 0.3.100",
+]
+
+[[package]]
+name = "stmsdr"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "critical-section",
+ "defmt 1.0.1",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-futures",
+ "embassy-stm32",
+ "embassy-sync",
+ "embassy-time",
+ "embassy-time-queue-utils",
+ "embedded-can",
+ "embedded-hal 0.2.7",
+ "heapless 0.9.2",
+ "panic-probe",
+ "static_cell",
+ "usbd-hid",
 ]
 
 [[package]]

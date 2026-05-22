@@ -1,42 +1,31 @@
-use core::str::FromStr;
+use core::{str::FromStr, usize};
 
 use defmt::{info,warn};
 use embassy_stm32::{
-    mode::Blocking,
-    peripherals::{PA2, PA3, USART2},
-    usart::{self, Config, Uart},
-    Peri,
+    mode::{ Mode}, usart::{Uart}
 };
 use embassy_time::Timer;
+use embassy_sync::blocking_mutex::CriticalSectionMutex as Mutex;
 use heapless::{String, format};
 
-pub struct DisplayPins {
-    peri: Peri<'static, USART2>,
-    tx: Peri<'static, PA2>,
-    rx: Peri<'static, PA3>,
+use crate::{ADC_BUFFER_COUNT, extras::extras::{Error, SafeContentBuffer}};
+use crate::{ConcreteVcpDisplay};
+
+pub struct VcpDisplay<M: Mode>
+{
+    uart: Uart<'static, M>,
+    display_buffer: &'static SafeContentBuffer,
+    #[allow(dead_code)]
+    buffer_location: u16,
 }
-impl DisplayPins {
-    pub fn new(
-        peri: Peri<'static, USART2>,
-        tx: Peri<'static, PA2>,
-        rx: Peri<'static, PA3>,
-    ) -> DisplayPins {
-        DisplayPins {
-            peri: peri,
-            rx: rx,
-            tx: tx,
-        }
-    }
-}
-pub struct Display {
-    line_length: u8,
-    uart: Uart<'static, Blocking>,
-}
-impl Display {
-    pub fn new(line_length: u8, DisplayPins { peri, tx, rx }: DisplayPins) -> Display {
-        let display = Display {
-            line_length: line_length,
-            uart: usart::Uart::new_blocking(peri, rx, tx, Config::default()).unwrap(),
+
+impl <M: Mode> VcpDisplay<M>
+{
+    pub fn new(uart: Uart<'static, M>, display_buffer: &'static SafeContentBuffer) -> Self {
+        let display = VcpDisplay {
+            uart,
+	    display_buffer,
+	    buffer_location: 0,
         };
         info!("Created Display");
         return display;
@@ -49,54 +38,64 @@ impl Display {
             _ => {}
         };
     }
+    pub fn write_next_data(&mut self) -> Result<(), Error> {	
+	match self.display_buffer.get_from_buffer(self.buffer_location){
+	    Ok(mutex) => {
+		mutex.lock(| buffer_block | {
+		    buffer_block.iter().for_each(|value| {
+			self.write(value_to_ansi_color(&value).as_bytes())
+		    })
+		});
+		self.increment_buffer_position();
+		Ok(())
+	    },
+	    Err(e) => {
+		Err(e)
+	    },
+	}
+    }
+
+    fn increment_buffer_position(&mut self) {
+	self.buffer_location += 1;
+	if self.buffer_location == ADC_BUFFER_COUNT {
+	    self.buffer_location = 0;
+	}
+    }
 }
 
 #[embassy_executor::task]
-pub async fn setup_display(display_pins: DisplayPins) {
-    info!("Started Display Setup");
-    let mut display = Display::new(32, display_pins);
-    let first: String<2048> = (0..=255)
-	.step_by(4)
-	.into_iter()
-	.map(|value| value_to_ansi_color(&value))
-	.fold(String::new(), |mut collector, new| {
-	    new.chars().for_each(|char| collector.push(char).unwrap());
-	    collector
-	});
-    let second: String<2048> = (0..=255)
-	.step_by(4)
-	.rev()
-	.into_iter()
-	.map(|value| value_to_ansi_color(&value))
-	.fold(String::new(), |mut collector, new| {
-	    new.chars().for_each(|char| collector.push(char).unwrap());
-	    collector
-	});
+pub async fn update_blocking_display(display_mutex: Mutex<ConcreteVcpDisplay>) {
+    info!("Updating Display");
 
     loop {
 	info!("Should be writing to usart");
-	display.write("\x1b[2J\x1b[999;1H".as_bytes());
-	display.write("0-255\n\r".as_bytes());
-	display.write(first.as_bytes());
-	display.write("\x1b[0m\n\r".as_bytes());
-	display.write("255-0\n\r".as_bytes());
-	display.write(second.as_bytes());
-	display.write("\x1b[0m".as_bytes());
+	//Safe if never called from within another lock or lock_mut
+	unsafe {
+	    display_mutex.lock_mut( | display | {
+		display.write("\x1b[2J\x1b[999;1H".as_bytes());
+		display.write("All Zeros\n\r".as_bytes());
+		display.write_next_data().unwrap();
+		display.write("\x1b[0m".as_bytes());
+	    });
+	}
 	Timer::after_secs(1).await;
     }
 }
 
-fn value_to_ansi_color<'a>(val:&'a u8) -> String<32> {
-    // Linearly calculate Red and Blue channels
-    let r = val;
-    let g = val/2;
-    let b = 255 - val;
-    return match format!(32;"\x1b[48;2;{};{};{}m ",r,g,b) {
+fn value_to_ansi_color<'a>(val: &u16) -> String<32> {
+    let r = val & (!u8::MAX as u16);
+    let g = 0;
+    let b = val & (u8::MAX as u16);
+
+    let format_string = match format!(32;"\x1b[48;2;{};{};{}m ",r,g,b) {
 	Ok(out) => out,
 	Err(_) => {
 	    warn!("Error in ansi conversion");
 	    String::from_str("").unwrap()
 	}
     };
+    return format_string
 }
+
+
 
